@@ -4,7 +4,7 @@ from ipaddress import IPv4Address
 from typing import Annotated
 
 import pydantic
-from pydantic import UUID4, ConfigDict, Field
+from pydantic import UUID4, BeforeValidator, ConfigDict, Field
 
 from mirrors_qa_backend.enums import StatusEnum
 
@@ -16,20 +16,36 @@ class BaseModel(pydantic.BaseModel):
 ISO3166Alpha2Code = Annotated[str, Field(min_length=2, max_length=2)]
 
 
+def split_csv(value: str | list[str]) -> list[str]:
+    if isinstance(value, str):
+        if value == "":
+            return []
+        return [country.strip() for country in value.split(",")]
+    return value
+
+
+CommaSeparatedCountries = Annotated[
+    list[ISO3166Alpha2Code],
+    BeforeValidator(split_csv),
+]
+
+ASN = Annotated[str, BeforeValidator(str)]
+
+
 class Mirror(BaseModel):
-    id: str  # hostname of a mirror URL
-    base_url: str
+    id: str = Field(validation_alias="identifier")  # hostname of a mirror URL
+    base_url: str = Field(validation_alias="http_url")
     enabled: bool
-    region: str | None = None
-    asn: str | None = None
-    score: int | None = None
-    latitude: float | None = None
-    longitude: float | None = None
-    country_only: bool | None = None
-    region_only: bool | None = None
-    as_only: bool | None = None
-    country_code: ISO3166Alpha2Code | None = None
-    other_countries: list[ISO3166Alpha2Code] | None = None
+    region: str | None
+    asn: ASN | None
+    score: int | None
+    latitude: float | None = Field(validation_alias="lat")
+    longitude: float | None = Field(validation_alias="lon")
+    country_only: bool | None
+    region_only: bool | None
+    as_only: bool | None
+    country_code: ISO3166Alpha2Code | None = Field(validation_alias="country")
+    other_countries: CommaSeparatedCountries | None
 
 
 class UpdateTestModel(BaseModel):

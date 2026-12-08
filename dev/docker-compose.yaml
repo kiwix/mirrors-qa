@@ -35,6 +35,21 @@ services:
       interval: 20s
       timeout: 5s
       retries: 3
+    volumes:
+      - ../backend/src/mirrors_qa_backend:/usr/local/lib/python3.11/site-packages/mirrors_qa_backend
+    command:
+      - uvicorn
+      - mirrors_qa_backend.main:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "80"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "*"
+      - --reload
+      - --reload-dir
+      - /usr/local/lib/python3.11/site-packages/mirrors_qa_backend
   scheduler:
     depends_on:
       backend:
@@ -49,6 +64,8 @@ services:
       EXPIRE_TEST_DURATION: 1h
       DEBUG: true
     command: mirrors-qa-backend scheduler
+    volumes:
+      - ../backend/src/mirrors_qa_backend:/usr/local/lib/python3.11/site-packages/mirrors_qa_backend
   worker-manager:
     build:
       context: ../worker/manager

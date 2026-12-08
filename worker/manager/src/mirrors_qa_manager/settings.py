@@ -35,7 +35,7 @@ class Settings:
     )
     # Wireguar container settings
     WIREGUARD_IMAGE = getenv(
-        "WIREGUARD_IMAGE", default="lscr.io/linuxserver/wireguard:1.0.20210914"
+        "WIREGUARD_IMAGE", default="lscr.io/linuxserver/wireguard:1.0.20260223"
     )
     WIREGUARD_CONTAINER_NAME = getenv(
         "WIREGUARD_CONTAINER_NAME", default="mirrors-qa-wireguard"
