@@ -10,7 +10,9 @@ from mirrors_qa_backend.enums import StatusEnum
 
 
 class BaseModel(pydantic.BaseModel):
-    model_config = ConfigDict(use_enum_values=True, from_attributes=True)
+    model_config = ConfigDict(
+        use_enum_values=True, from_attributes=True, populate_by_name=True
+    )
 
 
 ISO3166Alpha2Code = Annotated[str, Field(min_length=2, max_length=2)]
