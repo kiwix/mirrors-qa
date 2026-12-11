@@ -43,7 +43,7 @@ The directory holds the private key (`ed25519_sk.pem`) and the certificate (`cer
 - `--features <list>`: only keep servers that have **all** the listed features.
 - `--exclude-features <list>`: drop servers that have any of the listed features (default: `secure-core,tor`).
 - `--threshold <0-100>`: only keep servers whose load is at or below the score (lower is better, default: `100`).
-- `--list`: print the server names instead of writing configuration files.
+- `--list-only`: print the server names instead of writing configuration files.
 - `--no-clean`: keep existing `*.conf` files in `WORKDIR` instead of removing them before saving (default: stale files are removed).
 
 Supported features: `secure-core`, `tor`, `p2p`, `streaming`, `ipv6`.

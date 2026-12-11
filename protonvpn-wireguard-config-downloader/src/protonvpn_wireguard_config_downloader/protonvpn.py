@@ -51,7 +51,9 @@ async def login(username: str, password: str) -> VPNSession:
 
     try:
         logger.debug("Authenticating credentials with ProtonVPN.")
-        login_result = await session.login(username, password)  # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+        login_result = await session.login(
+            username, password
+        )  # pyright: ignore[reportUnknownMemberType, reportArgumentType]
         if not login_result.authenticated:
             raise ProtonVPNAuthenticationError(
                 "Authentication credentials are invalid."
@@ -185,7 +187,8 @@ def vpn_servers(
     """
     client_config = session.client_config
     if (
-        wireguard_port not in client_config.wireguard_ports.udp  # pyright: ignore[reportUnknownMemberType]
+        wireguard_port
+        not in client_config.wireguard_ports.udp  # pyright: ignore[reportUnknownMemberType]
     ):  # pyright: ignore[reportUnknownMemberType]
         raise ValueError(f"Port {wireguard_port} is not available in client config.")
 
