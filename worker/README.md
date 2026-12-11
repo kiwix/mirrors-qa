@@ -10,7 +10,7 @@ The qa-worker is a probe that fetches Test requests from the API, runs them then
 ## Requirements
 
 - GNU/Linux host.
-- Fast internet connexion (downstream).
+- Fast internet connection (downstream).
   - If not fast enough, data will be innacurate. 1Gbps mini.
   - Consumes about 2TB per month.
 - Working [Docker CE](https://docs.docker.com/engine/install/).
@@ -69,7 +69,7 @@ SLEEP_DURATION="5m"
 WORKDIR=/data/worker
 WORKER_ID="notset"
 BACKEND_API_URI="https://api.mirrors-qa.kiwix.org"
-WIREGUARD_IMAGE="lscr.io/linuxserver/wireguard:1.0.20210914-r4-ls53"
+WIREGUARD_IMAGE="lscr.io/linuxserver/wireguard:1.0.20260223"
 
 if [ -f /etc/worker.config ]; then
     source /etc/worker.config
@@ -147,8 +147,13 @@ docker run \
     -e PASSWORD="${PROTON_PASSWORD}" \
     ghcr.io/kiwix/mirrors-qa-proton-confdl \
     protonvpn-wireguard-configs -v
-
 ```
+
+> [!NOTE]
+> The downloader removes all existing `*.conf` files in `WORKDIR` before writing
+> the new set, and by default excludes ProtonVPN's Secure Core and Tor servers
+> (which are unsuitable for throughput measurements). Pass `--features`,
+> `--exclude-features`, or `--threshold` to fine-tune the server selection.
 
 Make sure it's executable (`chmod +x /usr/local/bin/refresh-proton-configs.sh`)
 

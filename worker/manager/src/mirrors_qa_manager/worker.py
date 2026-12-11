@@ -80,7 +80,6 @@ class WorkerManager:
     """Manager responsible for creating tasks"""
 
     def __init__(self, worker_id: str) -> None:
-
         self.worker_id = worker_id
         self.base_dir = Settings.WORKDIR_FPATH
 
@@ -179,6 +178,10 @@ class WorkerManager:
         self, conf_fpaths: list[Path]
     ) -> ExecResult | None:
         """Try wg healthcheck till status is healthy using configuration files."""
+        logger.info(
+            f"Trying {len(conf_fpaths)} wireguard configuration file(s) "
+            "for a working connection."
+        )
         for conf_fpath in conf_fpaths:
             # Copy the configuration file to the confs folder
             self.copy_wireguard_conf_file(conf_fpath)
@@ -215,6 +218,11 @@ class WorkerManager:
 
             if healthcheck_result := self.wg_container_is_healthy():
                 return healthcheck_result
+
+        logger.error(
+            f"None of the {len(conf_fpaths)} wireguard configuration file(s) "
+            "produced a working connection."
+        )
         return None
 
     def start_wireguard_container(self, image_name: str, conf_fpath: Path) -> Container:
@@ -369,17 +377,24 @@ class WorkerManager:
     def run(self) -> None:
         logger.info("Starting worker manager.")
         # First time startup, get all available configuration files.
-        conf_fpaths = self.base_dir.glob("*.conf")
-        try:
-            # Fetch the first configuration file for starting the container.
-            conf_fpath = next(conf_fpaths)
-        except StopIteration as exc:
+        all_conf_fpaths = list(self.base_dir.glob("*.conf"))
+        if not all_conf_fpaths:
             # no configuration files were found
             message = f"No wireguard configuration file was found in {self.base_dir}"
-            raise FileNotFoundError(message) from exc
+            raise FileNotFoundError(message)
+
+        # Shuffle so recovery does not always begin with the same (possibly
+        # broken) configuration files. The startup file is moved to the end so
+        # it is still retried during recovery instead of being skipped.
+        random.shuffle(all_conf_fpaths)
+        startup_conf_fpath = all_conf_fpaths.pop(0)
+        all_conf_fpaths.append(startup_conf_fpath)
+
         # Start the wireguard network container
-        logger.info(f"Starting wireguard container using {conf_fpath.name}.")
-        self.start_wireguard_container(Settings.WIREGUARD_IMAGE, conf_fpath=conf_fpath)
+        logger.info(f"Starting wireguard container using {startup_conf_fpath.name}.")
+        self.start_wireguard_container(
+            Settings.WIREGUARD_IMAGE, conf_fpath=startup_conf_fpath
+        )
         # When we start the container with the configuration file for the first
         # time, the interface status is going to be UP. We keep track of this
         # status before performing healthchecks on the container.
@@ -388,9 +403,13 @@ class WorkerManager:
             try:
                 # Ensure the wireguard container is still up
                 if not self.wg_container_is_healthy():
-                    # Try all the availalbe configuration files till container is up.
-                    if self.wg_healthcheck_untill_healthy(list(conf_fpaths)) is None:
-                        error_message = "Unable to start wireguard container."
+                    # Try all the available configuration files until container is up.
+                    if self.wg_healthcheck_untill_healthy(all_conf_fpaths) is None:
+                        error_message = (
+                            "Unable to start wireguard container: no configuration "
+                            f"file produced a working connection in {self.base_dir} "
+                            f"({len(all_conf_fpaths)} tried)."
+                        )
                         raise Exception(error_message)
 
                 # Update the worker list of countries using the configuration files

@@ -16,6 +16,7 @@ services:
       retries: 3
     ports:
       - 5432
+
   backend:
     depends_on:
       postgresdb:
@@ -35,6 +36,22 @@ services:
       interval: 20s
       timeout: 5s
       retries: 3
+    volumes:
+      - ../backend/src/mirrors_qa_backend:/usr/local/lib/python3.11/site-packages/mirrors_qa_backend
+    command:
+      - uvicorn
+      - mirrors_qa_backend.main:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "80"
+      - --proxy-headers
+      - --forwarded-allow-ips
+      - "*"
+      - --reload
+      - --reload-dir
+      - /usr/local/lib/python3.11/site-packages/mirrors_qa_backend
+
   scheduler:
     depends_on:
       backend:
@@ -49,6 +66,9 @@ services:
       EXPIRE_TEST_DURATION: 1h
       DEBUG: true
     command: mirrors-qa-backend scheduler
+    volumes:
+      - ../backend/src/mirrors_qa_backend:/usr/local/lib/python3.11/site-packages/mirrors_qa_backend
+
   worker-manager:
     build:
       context: ../worker/manager
@@ -71,6 +91,7 @@ services:
       - TASK_WORKER_IMAGE=mirrors-qa-task-worker
       - TEST_FILE_PATH=/zim/wikipedia/speedtest_en_blob-mini_2024-05.zim
     command: mirrors-qa-manager --verbose ${WORKER_ID}
+
   task-worker:
     build:
       context: ../worker/task
@@ -78,6 +99,22 @@ services:
     profiles:
       - worker
     command: ["mirrors-qa-task", "--help"]
+
+  backend-tests:
+    build:
+      dockerfile: ../dev/backend-tests/Dockerfile
+      context: ../backend
+    container_name: mirrors-qa-backend-tests
+    command: tail -f /dev/null
+    volumes:
+      - ../backend/src:/app/src
+      - ../backend/tests:/app/tests
+    environment:
+      POSTGRES_URI: postgresql+psycopg://mirrors_qa:mirrors_qa@postgresdb:5432/mirrors_qa_test
+      JWT_SECRET: DH8kSxcflUVfNRdkEiJJCn2dOOKI3qfw
+      REQUESTS_TIMEOUT_DURATION: 30s
+    depends_on:
+      - postgresdb
 
 volumes:
   pg-data-mirrors-qa:

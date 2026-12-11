@@ -48,12 +48,28 @@ docker compose --profile worker up --build
 
 ### Get wireguard configuration files
 
-- Move the [Mullvad](https://mullvad.net/) configuration files into the `data` directory.
-  Configuration files should be named in the format `<country_code>.conf` where
-  `<country_code>` is the ISO 3166-1 alpha-2 code of the country.
-  On start, the `worker-manager` will select a random file to start up the `wireguard` container.
-  On receiving a task from the backend scheduler, it will search for a configuration file belonging to that task and reconfigure the wireguard container.
-  If the configuration file does not exist, it will skip the test.
+The `protonvpn-wireguard-config-downloader` contains code for generating Wireguard
+configuration files from ProtonVPN. To generate the configuration files for the worker
+in the `data` directory:
+
+- Change to the `protonvpn-wireguard-config-downloader` directory from the project root
+    ```sh
+    cd protonvpn-wireguard-config-downloader
+    ```
+- Build the docker image locally
+    ```sh
+    docker build -t protonvpn-wireguard-config-downloader .
+    ```
+- Change back to the `dev` directory from the project root
+
+- Download the configuration files
+    ```sh
+    docker run --rm -e USERNAME=abcd@efg -e PASSWORD=pa55word -v ./data:/data protonvpn-wireguard-config-downloader protonvpn-wireguard-configs
+    ```
+
+For more details and flags you can use to customize the quality of the configuration files
+, see [ProtonVPN Wireguard Config Downloader](../protonvpn-wireguard-config-downloader/README.md)
+
 
 ## create a test worker
 
