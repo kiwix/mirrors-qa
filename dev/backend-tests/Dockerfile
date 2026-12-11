@@ -1,5 +1,5 @@
 FROM python:3.11-slim-bookworm
-LABEL org.opencontainers.image.source=https://github.com/kiwix/mirrors-qa/backend
+LABEL org.opencontainers.image.source=https://github.com/kiwix/mirrors-qa
 
 # install Python dependencies first (since they change more rarely than src code)
 COPY pyproject.toml README.md /app/

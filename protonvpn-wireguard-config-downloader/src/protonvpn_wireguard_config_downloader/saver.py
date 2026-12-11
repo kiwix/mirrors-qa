@@ -50,7 +50,7 @@ def _wireguard_port(vpn_server: VPNServer) -> int:
     return Settings.WIREGUARD_PORT
 
 
-def _generate_wireguard_config(private_key: str, vpn_server: VPNServer) -> str:
+def generate_wireguard_config(private_key: str, vpn_server: VPNServer) -> str:
     """Render the WireGuard configuration for vpn_server."""
     return WIREGUARD_CONFIG_TEMPLATE.format(
         private_key=private_key,
@@ -72,17 +72,17 @@ class FileSaver(VPNServerSaver):
     def __init__(self, dest_dir: Path, key_dir: Path):
         self.dest_dir = dest_dir
         self.key_dir = key_dir
-        self._clean = True
-        self._cleaned = False
-        self._private_key: str | None = None
+        self.should_clean = True
+        self.cleaned = False
+        self.private_key: str | None = None
 
     async def start(self, session: VPNSession, *, clean: bool) -> None:
         """Get a certified key and prepare the destination."""
         # Done before any cleanup so that failing to get a valid certificate
         # never deletes previously working configs.
-        self._private_key = await get_wireguard_private_key(session, self.key_dir)
+        self.private_key = await get_wireguard_private_key(session, self.key_dir)
         self.dest_dir.mkdir(parents=True, exist_ok=True)
-        self._clean = clean
+        self.should_clean = clean
 
     def _remove_stale_configs(self) -> None:
         stale_fpaths = list(self.dest_dir.glob("*.conf"))
@@ -95,19 +95,21 @@ class FileSaver(VPNServerSaver):
 
     def save(self, vpn_server: VPNServer):
         """Save the Wireguard config for the the VPN server to filesystem."""
-        if self._private_key is None:
+        if self.private_key is None:
             raise RuntimeError("FileSaver.start() must be awaited before save().")
 
-        if self._clean and not self._cleaned:
+        # Clean lazily on the first save so that a run which yields no server
+        # does not wipe a previously working configuration set.
+        if self.should_clean and not self.cleaned:
             self._remove_stale_configs()
-            self._cleaned = True
+            self.cleaned = True
 
         logger.debug(
             f"Saving configuration file for VPN server: {vpn_server.server_name}"
         )
         dest_fpath = self.dest_dir / f"{vpn_server.server_name}-{vpn_server.label}.conf"
         dest_fpath.write_text(
-            _generate_wireguard_config(self._private_key, vpn_server), encoding="utf-8"
+            generate_wireguard_config(self.private_key, vpn_server), encoding="utf-8"
         )
         logger.info(
             f"Saved configuration file for VPN server: {vpn_server.server_name},  "

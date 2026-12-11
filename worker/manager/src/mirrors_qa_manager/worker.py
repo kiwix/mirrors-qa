@@ -403,7 +403,7 @@ class WorkerManager:
             try:
                 # Ensure the wireguard container is still up
                 if not self.wg_container_is_healthy():
-                    # Try all the available configuration files till container is up.
+                    # Try all the available configuration files until container is up.
                     if self.wg_healthcheck_untill_healthy(all_conf_fpaths) is None:
                         error_message = (
                             "Unable to start wireguard container: no configuration "

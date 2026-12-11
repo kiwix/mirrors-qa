@@ -97,7 +97,7 @@ def main():
     )
 
     parser.add_argument(
-        "-l", "--list", help="List all the servers.", action="store_true"
+        "-l", "--list-only", help="List all the servers.", action="store_true"
     )
 
     parser.add_argument(
@@ -140,11 +140,11 @@ def main():
     if args.verbose:
         logger.setLevel(logging.DEBUG)
 
-    saver: VPNServerSaver
-    if args.list:
-        saver = StdoutSaver()
-    else:
-        saver = FileSaver(Settings.WORKDIR, Settings.WIREGUARD_KEY_DIR)
+    saver: VPNServerSaver = (
+        StdoutSaver()
+        if args.list_only
+        else FileSaver(Settings.WORKDIR, Settings.WIREGUARD_KEY_DIR)
+    )
 
     asyncio.run(
         download_vpn_wireguard_configs(

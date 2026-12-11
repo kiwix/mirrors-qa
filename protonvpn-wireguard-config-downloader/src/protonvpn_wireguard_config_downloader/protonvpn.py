@@ -51,9 +51,7 @@ async def login(username: str, password: str) -> VPNSession:
 
     try:
         logger.debug("Authenticating credentials with ProtonVPN.")
-        login_result = await session.login(
-            username, password
-        )  # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+        login_result = await session.login(username, password)  # pyright: ignore[reportUnknownMemberType, reportArgumentType]
         if not login_result.authenticated:
             raise ProtonVPNAuthenticationError(
                 "Authentication credentials are invalid."
@@ -105,12 +103,12 @@ async def _request_persistent_certificate(
     does not revoke it) and does not need the official app's local agent to
     activate the connection.
     """
-    duration_min = Settings.WIREGUARD_CERT_DURATION_DAYS * 24 * 60
+    duration_mn = Settings.WIREGUARD_CERT_DURATION_DAYS * 24 * 60
     payload = {
         "ClientPublicKey": keys.ed25519_pk_pem,
         "Mode": "persistent",
         "DeviceName": Settings.WIREGUARD_DEVICE_NAME,
-        "Duration": f"{duration_min} min",
+        "Duration": f"{duration_mn} min",
         "Features": {"NetShieldLevel": Settings.WIREGUARD_NETSHIELD},
     }
     logger.debug("Requesting persistent WireGuard certificate...")
@@ -145,8 +143,8 @@ async def get_wireguard_private_key(session: VPNSession, key_dir: Path) -> str:
             remaining = float(cert["ExpirationTime"]) - time.time()
             if remaining > Settings.WIREGUARD_CERT_RENEW_DAYS * _SECONDS_PER_DAY:
                 logger.info(
-                    "Reusing WireGuard key (certificate valid for %.0f more days).",
-                    remaining / _SECONDS_PER_DAY,
+                    "Reusing WireGuard key (certificate valid for "
+                    f"{ remaining / _SECONDS_PER_DAY } more days).",
                 )
                 return keys.x25519_sk_str
             logger.info("WireGuard certificate expires soon, renewing it.")
@@ -187,14 +185,14 @@ def vpn_servers(
     """
     client_config = session.client_config
     if (
-        wireguard_port
-        not in client_config.wireguard_ports.udp  # pyright: ignore[reportUnknownMemberType]
+        wireguard_port not in client_config.wireguard_ports.udp  # pyright: ignore[reportUnknownMemberType]
     ):  # pyright: ignore[reportUnknownMemberType]
         raise ValueError(f"Port {wireguard_port} is not available in client config.")
 
     # Build up the list of servers that:
     # - are enabled
-    # - are less than or equal to the user tier
+    # - are less than or equal to the user tier. Proton places users in tiers FREE,
+    #   PLUS, PM which determines the servers a user is allowed to connect to.
     # - have all the required features and none of the excluded ones
     # - have scores lower than threshold
     logical_servers = (
