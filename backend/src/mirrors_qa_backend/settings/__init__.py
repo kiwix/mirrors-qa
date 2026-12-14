@@ -26,7 +26,7 @@ class Settings:
     MAX_PAGE_SIZE = int(getenv("PAGE_SIZE", default=20))
     # url to fetch the list of mirrors
     MIRRORS_URL: str = getenv(
-        "MIRRORS_LIST_URL", default="https://download.kiwix.org/mirrors.html"
+        "MIRRORS_LIST_URL", default="https://lb.download.kiwix.org/mirrors.json"
     )
     # comma-seperated list of mirror hostnames to exclude
     MIRRORS_EXCLUSION_LIST = getenv(

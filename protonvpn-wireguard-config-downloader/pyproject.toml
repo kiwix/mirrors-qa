@@ -12,9 +12,9 @@ authors = [
 ]
 keywords = ["protonvpn", "wireguard"]
 dependencies = [
-    "proton-core @ https://github.com/ProtonVPN/python-proton-core/archive/refs/tags/v0.2.0.zip",
+    "proton-core @ https://github.com/ProtonVPN/python-proton-core/archive/refs/tags/v0.4.0.zip",
     "proton-vpn-logger @ https://github.com/ProtonVPN/python-proton-vpn-logger/archive/refs/tags/v0.2.1.zip",
-    "proton-vpn-api-core @ https://github.com/ProtonVPN/python-proton-vpn-api-core/archive/refs/tags/v0.32.2.zip",
+    "proton-vpn-api-core @ https://github.com/ProtonVPN/python-proton-vpn-api-core/archive/refs/tags/v0.42.3.zip",
     "distro==1.9.0"
 ]
 license = {text = "GPL-3.0-or-later"}

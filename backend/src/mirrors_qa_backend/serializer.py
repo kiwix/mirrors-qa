@@ -36,6 +36,7 @@ def serialize_mirror(mirror: models.Mirror) -> schemas.Mirror:
         region_only=mirror.region_only,
         as_only=mirror.as_only,
         other_countries=mirror.other_countries,
+        region=mirror.region_code,
     )
 
 

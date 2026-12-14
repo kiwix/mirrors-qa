@@ -187,6 +187,7 @@ def new_schema_mirror() -> schemas.Mirror:
         region_only=None,
         as_only=None,
         other_countries=None,
+        country_code=None,
     )
 
 
