@@ -41,7 +41,7 @@ def test_tests_list(client: TestClient, tests: list[models.Test]):
     ["with_auth", "expected_status"],
     [
         (True, status.HTTP_200_OK),
-        (False, status.HTTP_403_FORBIDDEN),
+        (False, status.HTTP_401_UNAUTHORIZED),
     ],
 )
 def test_test_patch(
