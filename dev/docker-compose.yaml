@@ -62,7 +62,7 @@ services:
     environment:
       POSTGRES_URI: postgresql+psycopg://mirrors_qa:mirrors_qa@postgresdb:5432/mirrors_qa
       IDLE_WORKER_DURATION: 15m
-      SCHEDULER_SLEEP_DURATION: 15m
+      CREATE_TESTS_SLEEP_DURATION: 15m
       EXPIRE_TEST_DURATION: 1h
       DEBUG: true
     command: mirrors-qa-backend scheduler

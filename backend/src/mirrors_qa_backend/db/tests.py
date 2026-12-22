@@ -3,11 +3,21 @@ from dataclasses import dataclass
 from ipaddress import IPv4Address
 from uuid import UUID
 
-from sqlalchemy import UnaryExpression, asc, desc, func, select, update
+from sqlalchemy import (
+    UnaryExpression,
+    any_,
+    asc,
+    desc,
+    func,
+    not_,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.orm import Session as OrmSession
 
 from mirrors_qa_backend.db.exceptions import RecordDoesNotExistError
-from mirrors_qa_backend.db.models import Mirror, Test, Worker
+from mirrors_qa_backend.db.models import Country, Mirror, Test, Worker
 from mirrors_qa_backend.enums import SortDirectionEnum, StatusEnum, TestSortColumnEnum
 from mirrors_qa_backend.settings import Settings
 
@@ -59,7 +69,6 @@ def list_tests(
     sort_column: TestSortColumnEnum = TestSortColumnEnum.requested_on,
     sort_direction: SortDirectionEnum = SortDirectionEnum.asc,
 ) -> TestListResult:
-
     # If no status is provided, populate status with all the allowed values
     if statuses is None:
         statuses = list(StatusEnum)
@@ -174,3 +183,61 @@ def expire_tests(session: OrmSession, interval: datetime.timedelta) -> list[Test
             .returning(Test)
         ).all()
     )
+
+
+def get_mirrors_median_speed(
+    session: OrmSession,
+    *,
+    since: datetime.datetime,
+    mirror_ids: list[str] | None = None,
+) -> dict[str, float]:
+    """Compute median download speed (bytes/sec) per enabled mirror since a timestamp.
+
+    Mirrors the performance_matrix.sql filtering rules (`is_mb_possible` and
+    `median_speed`)
+    """
+    if mirror_ids is not None and not mirror_ids:
+        return {}
+
+    query = (
+        select(
+            Mirror.id,
+            func.percentile_cont(0.5).within_group(Test.speed).label("median_speed"),
+        )
+        .join(Mirror, Test.mirror_url == Mirror.base_url)
+        .outerjoin(Country, Test.country_code == Country.code)
+        .where(
+            Mirror.enabled.is_(True),
+            Test.status == StatusEnum.SUCCEEDED,
+            Test.speed.is_not(None),
+            Test.started_on.is_not(None),
+            Test.started_on >= since,
+            # exclude country_only mirrors for other countries
+            or_(
+                not_(Mirror.country_only.is_(True)),
+                Mirror.country_code.is_(None),
+                Mirror.country_code == Test.country_code,
+            ),
+            # exclude region_only mirrors for other regions
+            or_(
+                not_(Mirror.region_only.is_(True)),
+                Mirror.region_code.is_(None),
+                Mirror.region_code == Country.region_code,
+            ),
+            # exclude tests outside mirror's other_countries list
+            or_(
+                func.coalesce(func.cardinality(Mirror.other_countries), 0) == 0,
+                Test.country_code == any_(Mirror.other_countries),
+            ),
+        )
+        .group_by(Mirror.id)
+    )
+
+    if mirror_ids is not None:
+        query = query.where(Mirror.id.in_(mirror_ids))
+
+    result: dict[str, float] = {}
+    for mirror_id, median_speed in session.execute(query).all():
+        if median_speed is not None:
+            result[mirror_id] = float(median_speed)
+    return result

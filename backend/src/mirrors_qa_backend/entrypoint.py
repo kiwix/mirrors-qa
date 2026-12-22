@@ -56,8 +56,8 @@ def main():
         "--sleep",
         help="Duration to sleep after creating tests",
         type=parse_timespan,
-        dest="scheduler_sleep_seconds",
-        default=SchedulerSettings.SLEEP_SECONDS,
+        dest="scheduler_create_tests_sleep_seconds",
+        default=SchedulerSettings.CREATE_TESTS_SLEEP_SECONDS,
         metavar="duration",
     )
     scheduler_cli.add_argument(
@@ -170,7 +170,7 @@ def main():
     elif args.cli_name == SCHEDULER_CLI:
         logger.debug("Starting scheduler task...")
         start_scheduler(
-            args.scheduler_sleep_seconds,
+            args.scheduler_create_tests_sleep_seconds,
             args.expire_tests_since,
             args.workers_since,
         )

@@ -130,5 +130,10 @@ class JWTClaims(BaseModel):
     subject: str
 
 
+class MirrorSpeed(BaseModel):
+    ident: str
+    speed: int
+
+
 class HealthStatus(BaseModel):
     receiving_tests: bool

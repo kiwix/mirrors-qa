@@ -123,11 +123,21 @@ The `backend` code houses the `scheduler` and the `RESTful API`. The following e
 
 ### scheduler
 
-- `SCHEDULER_SLEEP_DURATION`: how long the scheduler should sleep after creating tests for idle workers
+- `SCHEDULER_TICK_DURATION`: how often the scheduler wakes up to check which periodic tasks are due (default `1m`)
+- `CREATE_TESTS_SLEEP_DURATION`: interval between creating tests for idle workers (default `3h`)
 - `IDLE_WORKER_DURATION`: duration since a worker was last seen to be considered "idle". Generally,
-  we want to set this to the same value as `SCHEDULER_SLEEP_DURATION` since a worker that hasn't
-  submitted tests throughout `SCHEDULER_SLEEP_DURATION` is idle.
-- `EXPIRE_TEST_DURATION`: expire tests whose results are still pending after duration
+  we want to set this to the same value as `CREATE_TESTS_SLEEP_DURATION` since a worker that hasn't
+  submitted tests throughout `CREATE_TESTS_SLEEP_DURATION` is idle.
+- `EXPIRE_TEST_DURATION`: expire tests whose results are still pending after duration (default `1d`)
+- `MIRRORS_UPDATE_INTERVAL`: interval between refreshing the mirrors list from `MIRRORS_LIST_URL` (default `3h`)
+- `MIRRORS_UPDATE_ENABLED`: enable/disable periodic mirror list refresh (default `true`)
+- `SCHEDULE_TESTS_ENABLED`: enable/disable periodic test scheduling (default `true`)
+- `MIRRORS_SPEED_URL`: endpoint to GET/POST mirror speed values (default `https://lb.download.kiwix.org/well-known/mirrors-speed`)
+- `MIRRORS_SPEED_TOKEN`: Bearer token for authenticating `POST` requests to `MIRRORS_SPEED_URL`
+- `MIRRORS_SPEED_UPDATE_INTERVAL`: interval between submitting updated mirror speeds (default `1d`)
+- `MIRRORS_SPEED_UPDATE_ENABLED`: enable/disable periodic speed updates (defaults to `true` when `MIRRORS_SPEED_TOKEN` is set)
+- `MIRRORS_SPEED_LOOKBACK_DURATION`: lookback window of `SUCCEEDED` tests used to calculate median speed (default `7d`)
+- `MIRRORS_SPEED_MIN_THRESHOLD`: mirrors with previous or computed speed `<=` this threshold are skipped (default `1000`)
 
 ### worker-manager
 

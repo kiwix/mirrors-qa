@@ -24,7 +24,10 @@ class MirrorsUpdateResult:
 
 
 def _update_mirror_country_and_region(
-    session: OrmSession, country_code: str, mirror: Mirror
+    session: OrmSession,
+    country_code: str,
+    mirror: Mirror,
+    region_code: str | None = None,
 ) -> Mirror:
     """Update the mirror country and region using the country code if they exist.
 
@@ -35,6 +38,8 @@ def _update_mirror_country_and_region(
     mirror.country = country
     if country and country.region_code:
         mirror.region = get_region_or_none(session, country.region_code)
+    elif region_code:
+        mirror.region = get_region_or_none(session, region_code)
     session.add(mirror)
     return mirror
 
@@ -55,7 +60,7 @@ def create_mirrors(session: OrmSession, mirrors: list[schemas.Mirror]) -> int:
             latitude=mirror.latitude,
             longitude=mirror.longitude,
             country_only=mirror.country_only,
-            region_only=mirror.country_only,
+            region_only=mirror.region_only,
             as_only=mirror.as_only,
             other_countries=mirror.other_countries,
         )
@@ -63,7 +68,11 @@ def create_mirrors(session: OrmSession, mirrors: list[schemas.Mirror]) -> int:
         session.add(db_mirror)
 
         if mirror.country_code:
-            _update_mirror_country_and_region(session, mirror.country_code, db_mirror)
+            _update_mirror_country_and_region(
+                session, mirror.country_code, db_mirror, mirror.region
+            )
+        elif mirror.region:
+            db_mirror.region = get_region_or_none(session, mirror.region)
 
         logger.debug(f"Registered new mirror: {db_mirror.id}.")
         nb_created += 1
@@ -126,11 +135,24 @@ def create_or_update_mirror_status(
                 session.add(db_mirror)
                 result.nb_mirrors_added += 1
 
-            # New mirrors DB model contain country data. As such, we update the
-            # country information regardless of the status update.
+            # Keep MirrorBrain metadata and country/region in sync with endpoint.
+            db_mirror.asn = current_mirror.asn
+            db_mirror.score = current_mirror.score
+            db_mirror.latitude = current_mirror.latitude
+            db_mirror.longitude = current_mirror.longitude
+            db_mirror.country_only = current_mirror.country_only
+            db_mirror.region_only = current_mirror.region_only
+            db_mirror.as_only = current_mirror.as_only
+            db_mirror.other_countries = current_mirror.other_countries
+            session.add(db_mirror)
+
             country_code = current_mirror.country_code
             if country_code:
-                _update_mirror_country_and_region(session, country_code, db_mirror)
+                _update_mirror_country_and_region(
+                    session, country_code, db_mirror, current_mirror.region
+                )
+            elif current_mirror.region:
+                db_mirror.region = get_region_or_none(session, current_mirror.region)
     return result
 
 
