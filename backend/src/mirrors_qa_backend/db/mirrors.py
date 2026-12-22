@@ -31,9 +31,10 @@ def _update_mirror_country_and_region(
     Used during mirror list update to set region and country as these fields
     were missing in old DB schema.
     """
-    mirror.country = get_country_or_none(session, country_code)
-    if mirror.country and mirror.country.region_code:
-        mirror.region = get_region_or_none(session, mirror.country.region_code)
+    country = get_country_or_none(session, country_code)
+    mirror.country = country
+    if country and country.region_code:
+        mirror.region = get_region_or_none(session, country.region_code)
     session.add(mirror)
     return mirror
 
@@ -103,24 +104,31 @@ def create_or_update_mirror_status(
             result.nb_mirrors_added += create_mirrors(session, [mirror])
 
     # Disable any mirror in the database that doesn't exist on the current
-    # list of mirrors. However, if a mirror is disabled in the database and
-    # exists in the list, re-enable it
+    # list of mirrors or is marked as disabled. If a mirror is disabled in
+    # the database and is enabled in the current list, re-enable it.
     for db_mirror_id, db_mirror in db_mirrors.items():
         if db_mirror_id not in current_mirrors:
-            logger.debug(f"Disabling mirror: {db_mirror.id}")
-            db_mirror.enabled = False
-            session.add(db_mirror)
-            result.nb_mirrors_disabled += 1
-        elif not db_mirror.enabled:  # re-enable mirror if it was disabled
-            logger.debug(f"Re-enabling mirror: {db_mirror.id}")
-            db_mirror.enabled = True
-            session.add(db_mirror)
-            result.nb_mirrors_added += 1
+            if db_mirror.enabled:
+                logger.debug(f"Disabling mirror: {db_mirror.id}")
+                db_mirror.enabled = False
+                session.add(db_mirror)
+                result.nb_mirrors_disabled += 1
+        else:
+            current_mirror = current_mirrors[db_mirror_id]
+            if db_mirror.enabled and not current_mirror.enabled:
+                logger.debug(f"Disabling mirror: {db_mirror.id}")
+                db_mirror.enabled = False
+                session.add(db_mirror)
+                result.nb_mirrors_disabled += 1
+            elif not db_mirror.enabled and current_mirror.enabled:
+                logger.debug(f"Re-enabling mirror: {db_mirror.id}")
+                db_mirror.enabled = True
+                session.add(db_mirror)
+                result.nb_mirrors_added += 1
 
-        # New mirrors DB model contain country data. As such, we update the
-        # country information regardless of the status update.
-        if db_mirror_id in current_mirrors:
-            country_code = current_mirrors[db_mirror_id].country_code
+            # New mirrors DB model contain country data. As such, we update the
+            # country information regardless of the status update.
+            country_code = current_mirror.country_code
             if country_code:
                 _update_mirror_country_and_region(session, country_code, db_mirror)
     return result
@@ -136,11 +144,7 @@ def get_mirror(session: OrmSession, mirror_id: str) -> Mirror:
 
 def get_enabled_mirrors(session: OrmSession) -> list[Mirror]:
     """Get all the enabled mirrors from the DB"""
-    return list(
-        session.scalars(
-            select(Mirror).where(Mirror.enabled == True)  # noqa: E712
-        ).all()
-    )
+    return list(session.scalars(select(Mirror).where(Mirror.enabled.is_(True))).all())
 
 
 def update_mirror_countries_from_regions(

@@ -8,6 +8,7 @@ from mirrors_qa_backend.db.exceptions import EmptyMirrorsError
 from mirrors_qa_backend.db.mirrors import (
     create_mirrors,
     create_or_update_mirror_status,
+    get_enabled_mirrors,
     update_mirror_countries_from_regions,
     update_mirror_country,
     update_mirror_region,
@@ -88,6 +89,82 @@ def test_re_enable_existing_mirror(
 
     result = create_or_update_mirror_status(dbsession, [schema_mirror])
     assert result.nb_mirrors_added == 1
+    assert db_mirror.enabled is True
+
+
+def test_disable_mirror_marked_disabled(
+    dbsession: OrmSession,
+    db_mirror: Mirror,
+    schema_mirror: schemas.Mirror,
+):
+    schema_mirror.enabled = False
+
+    result = create_or_update_mirror_status(dbsession, [schema_mirror])
+    assert result.nb_mirrors_disabled == 1
+    assert result.nb_mirrors_added == 0
+    assert db_mirror.enabled is False
+    assert get_enabled_mirrors(dbsession) == []
+
+
+def test_disabled_mirror_remains_disabled(dbsession: OrmSession):
+    db_mirror = Mirror(
+        id="mirrors.dotsrc.org",
+        base_url="https://mirrors.dotsrc.org/kiwix/",
+        enabled=False,
+        asn=None,
+        score=None,
+        latitude=None,
+        longitude=None,
+        country_only=None,
+        region_only=None,
+        as_only=None,
+        other_countries=None,
+    )
+    dbsession.add(db_mirror)
+
+    schema_mirror = serialize_mirror(db_mirror)
+    assert schema_mirror.enabled is False
+
+    result = create_or_update_mirror_status(dbsession, [schema_mirror])
+    assert result.nb_mirrors_added == 0
+    assert result.nb_mirrors_disabled == 0
+    assert db_mirror.enabled is False
+    assert get_enabled_mirrors(dbsession) == []
+
+
+def test_disabled_mirror_not_in_current_mirrors_stays_disabled(
+    dbsession: OrmSession,
+    new_schema_mirror: schemas.Mirror,
+):
+    db_mirror = Mirror(
+        id="disabled.example.org",
+        base_url="https://disabled.example.org/kiwix/",
+        enabled=False,
+        asn=None,
+        score=None,
+        latitude=None,
+        longitude=None,
+        country_only=None,
+        region_only=None,
+        as_only=None,
+        other_countries=None,
+    )
+    dbsession.add(db_mirror)
+
+    result = create_or_update_mirror_status(dbsession, [new_schema_mirror])
+    assert result.nb_mirrors_disabled == 0
+    assert db_mirror.enabled is False
+
+
+def test_register_new_disabled_mirror(
+    dbsession: OrmSession,
+    new_schema_mirror: schemas.Mirror,
+):
+    new_schema_mirror.enabled = False
+
+    result = create_or_update_mirror_status(dbsession, [new_schema_mirror])
+    assert result.nb_mirrors_added == 1
+    assert get_enabled_mirrors(dbsession) == []
 
 
 def test_update_mirror_region(
@@ -108,7 +185,6 @@ def test_update_mirror_country(dbsession: OrmSession, db_mirror: Mirror):
 def test_update_mirror_countries_from_empty_region(
     dbsession: OrmSession, db_mirror: Mirror, africa_region: Region
 ):
-
     db_mirror.region = africa_region
     db_mirror.country = africa_region.countries[0]
     db_mirror.other_countries = ["us", "fr"]
@@ -125,7 +201,6 @@ def test_update_mirror_countries_from_regions(
     europe_region: Region,
     asia_region: Region,
 ):
-
     regions = [asia_region, africa_region, europe_region]
     expected_country_codes: set[str] = set()
     region_codes: set[str] = set()

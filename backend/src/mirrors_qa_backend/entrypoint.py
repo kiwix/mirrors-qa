@@ -96,7 +96,9 @@ def main():
     create_worker_cli.add_argument(
         "public_key_file",
         metavar="public-key-file",
-        type=argparse.FileType("r", encoding="ascii"),
+        type=argparse.FileType(  # pyright: ignore[reportDeprecated]
+            "r", encoding="ascii"
+        ),
         nargs="?",
         default=sys.stdin,
         help="RSA public key file (default: stdin).",
@@ -112,7 +114,9 @@ def main():
     create_country_regions_cli.add_argument(
         "country_region_csv_file",
         metavar="csv-file",
-        type=argparse.FileType("r", encoding="utf-8"),
+        type=argparse.FileType(  # pyright: ignore[reportDeprecated]
+            "r", encoding="utf-8"
+        ),
         help=(
             "CSV file containing countries and associated regions "
             "(format: Maxmind's GeoIPLite Country Locations csv)."
